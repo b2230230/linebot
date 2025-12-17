@@ -1,0 +1,89 @@
+package com.example.linebot;
+
+import com.example.linebot.reply.*;
+import com.linecorp.bot.messaging.model.Message;
+import com.linecorp.bot.spring.boot.handler.annotation.EventMapping;
+import com.linecorp.bot.spring.boot.handler.annotation.LineMessageHandler;
+import com.linecorp.bot.webhook.model.MessageContent;
+import com.linecorp.bot.webhook.model.MessageEvent;
+import com.linecorp.bot.webhook.model.TextMessageContent;
+
+@LineMessageHandler
+public class CallBack {
+
+    // 文章で話しかけられたとき（テキストメッセージのイベント）に対応する
+    @EventMapping
+    public Message handleMessage(MessageEvent event) {
+        MessageContent mc = event.message();
+        switch (mc) {
+            case TextMessageContent tmc:
+                // MessageContent が文字列のメッセージ（TextMessageContent)だったとき、tmc = mc にする
+                // その上で、送信された文字列を textに入れる
+                String text = tmc.text();
+                Message replyMessage = buildReply(text);
+                return replyMessage;
+            default:
+                // それ以外のメッセージだったとき
+                throw new RuntimeException("対応していないメッセージ");
+        }
+    }
+    private Menu menu;
+    public Message buildReply(String text) {
+        if (menu != null) {
+            //menu起動時は以下のswitch文を使用
+            switch (text) {
+                case "メニュー":
+                    return menu.reply();//再表示
+                case "ヘルプ":
+                    return menu.help();
+                case "会計":
+                    Message accountMessage = menu.account();
+                    if (menu.CheckFlag() == true) {
+                        //何も注文していなければflagがfalseにならないようになっている
+                        //その場合menuをリセットせず続行
+                        return accountMessage;
+                    }
+                    menu = null; // 会計後にmenuをリセット
+                    return accountMessage;
+                case "金額":
+                    return menu.howMany();
+                default:
+                    return menu.Order(text);//注文
+            }
+        }else switch (text) {
+            // 送信された文字列の内容で、返答するメッセージのクラスを選んでインスタンス化し、返答メッセージを作る
+            // 初期設定では、どんな文字を送ってもおうむ返しをする
+            case "おみくじ":
+                Omikuji omikuji = new Omikuji();
+                return omikuji.reply();
+            case "こんにちは":
+                Greet greet = new Greet();
+                return greet.reply();
+            case "こんばんは":
+                Greet greet2 = new Greet();
+                return greet2.reply();
+            case "おはよう":
+                Greet greet3 = new Greet();
+                return greet3.reply();
+            case "メニュー":
+                menu = new Menu();
+                return menu.reply();
+            default:
+                Parrot parrot = new Parrot(text);
+                return parrot.reply();
+        }
+    }
+    /*以下は複数回返信したかった際のものをコメントアウトしています。
+    public List<Message> buildReplys(String text) {
+        switch (text) {
+            // 送信された文字列の内容で、返答するメッセージのクラスを選んでインスタンス化し、返答メッセージを作る
+            // 初期設定では、どんな文字を送ってもおうむ返しをする
+            case "BJ":
+                BJ bj = new BJ();
+                return bj.BJ();
+            default:
+                return null;
+        }
+    }
+*/
+}
